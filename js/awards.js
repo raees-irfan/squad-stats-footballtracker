@@ -3,11 +3,11 @@
    year from the match date:
    - Ballon d'Or (Player of the Year): most leaderboard points that year,
      with the same tiebreaks as the Leaderboard tab
-   - MVP Hoarder: most MVP awards that year. Needs a single leader with
-     at least 2, otherwise it shows "No clear winner"
+   - MVP Hoarder: most MVP awards that year. A tie at the top shows
+     "No clear winner"
    - Golden Boot: most goals scored that year
    - Maestro Award: most assists that year
-   - Great Wall Award: most defence points that year
+   - Great Wall Award: most Best Defender points that year
    Apart from MVP Hoarder, ties are shown as a shared win rather than
    arbitrarily picking one name. Shows every year present in the match data, most
    recent first, not just the current year - so past seasons stay
@@ -81,10 +81,11 @@ function pointsRanking(matches){
   return toAward(rows, compare, r => r.points);
 }
 
-/* Defence points: the per-match defensive bonus plus Best Defender picks */
+/* Best Defender pick points only - the team's low-conceding bonus, which
+   also feeds the DEF rating, doesn't count towards this award */
 function defenceRanking(matches){
   const counts = {};
-  Object.entries(computePlayerStats(matches)).forEach(([id, r]) => { counts[id] = r.defPoints; });
+  Object.entries(computePlayerStats(matches)).forEach(([id, r]) => { counts[id] = r.breakdown.bestDefender; });
   return topPlayers(counts);
 }
 
@@ -144,7 +145,7 @@ const AWARDS = [
   { key: 'ballonDor',  title: "Ballon d'Or",           emoji: '🏆', unit: 'point' },
   { key: 'goldenBoot', title: 'Golden Boot',           emoji: '👟', unit: 'goal' },
   { key: 'playmaker',  title: 'Maestro Award',         emoji: '🎯', unit: 'assist' },
-  { key: 'greatWall',  title: 'Great Wall Award',      emoji: '🧱', unit: 'defence point' },
+  { key: 'greatWall',  title: 'Great Wall Award',      emoji: '🧱', unit: 'Best Defender point' },
   { key: 'mvpHoarder', title: 'MVP Hoarder',           emoji: '🏅', unit: 'MVP' }
 ];
 
@@ -175,14 +176,14 @@ function seasonAwards(year){
   };
 }
 
-/* null means nobody wins it. MVP Hoarder needs one outright leader on 2+. */
+/* null means nobody wins it. MVP Hoarder needs one outright leader. */
 function winnerOf(data, key){
   const award = data[key];
-  if(key === 'mvpHoarder') return award.ids.length === 1 && award.count > 1 ? award : null;
+  if(key === 'mvpHoarder') return award.ids.length === 1 ? award : null;
   return award.count > 0 ? award : null;
 }
 
-const noWinnerText = key => key === 'mvpHoarder' ? 'No clear winner' : 'No winner yet';
+const noWinnerText = (key, award) => key === 'mvpHoarder' && award.ids.length > 1 ? 'No clear winner' : 'No winner yet';
 
 const amount = (count, unit) => `${count} ${unit}${count === 1 ? '' : 's'}`;
 
@@ -204,7 +205,7 @@ function awardTileHtml(def, data, stats){
   const award = winnerOf(data, def.key);
   const body = award
     ? `<div class="award-note">${award.count} ${def.unit}${award.count === 1 ? '' : 's'}</div>${award.ids.map(id => winnerCardHtml(id, stats[id])).join('')}${runnersUpHtml(award.runnersUp, def.unit)}`
-    : `<div class="award-note">${noWinnerText(def.key)}</div>`;
+    : `<div class="award-note">${noWinnerText(def.key, data[def.key])}</div>`;
   return `<div class="award-tile">${heading}${body}</div>`;
 }
 
@@ -228,7 +229,7 @@ function adminListHtml(){
     const award = winnerOf(data, def.key);
     const result = award
       ? `<strong>${award.ids.map(id => escapeHtml(nameOf(id))).join(', ')}</strong> (${award.count} ${def.unit}${award.count === 1 ? '' : 's'})`
-      : `<span style="color:rgba(22,24,28,0.4);">${noWinnerText(def.key)}</span>`;
+      : `<span style="color:rgba(22,24,28,0.4);">${noWinnerText(def.key, data[def.key])}</span>`;
     return `<div style="font-size:13px; margin-bottom:4px;">${def.emoji} ${def.title}: ${result}</div>`;
   }).join('');
 }

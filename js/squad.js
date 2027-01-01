@@ -36,7 +36,10 @@ export function myProfileSquadSectionHtml(){
             <div style="margin-top:4px;">${posBadge}</div>
           </div>
         </div>
-        <button type="button" class="secondary" data-edit-profile="${myPlayer.id}" style="width:auto;">Edit my profile</button>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="secondary" data-photo-player="${myPlayer.id}" style="width:auto;">Change photo</button>
+          <button type="button" class="secondary" data-edit-profile="${myPlayer.id}" style="width:auto;">Edit my profile</button>
+        </div>
       </div>
     </div>
   `;
